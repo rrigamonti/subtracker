@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SubTracker - Traccia i tuoi abbonamenti</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f0f23; color: #e0e0e0; min-height: 100vh; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        header { text-align: center; padding: 30px 0; border-bottom: 1px solid #2a2a4a; margin-bottom: 30px; }
+        h1 { font-size: 2rem; background: linear-gradient(135deg, #10b981, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+        .tagline { color: #888; font-size: 0.95rem; }
+        
+        .total-card { background: linear-gradient(135deg, #1a1a2e, #1a2a3e); padding: 30px; border-radius: 20px; margin-bottom: 30px; text-align: center; border: 1px solid #2a2a4a; }
+        .total-label { font-size: 0.9rem; color: #888; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .total-amount { font-size: 3rem; font-weight: 800; background: linear-gradient(135deg, #10b981, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .total-breakdown { display: flex; justify-content: center; gap: 30px; margin-top: 20px; }
+        .breakdown-item { text-align: center; }
+        .breakdown-amount { font-size: 1.2rem; font-weight: 600; }
+        .breakdown-label { font-size: 0.75rem; color: #666; }
+        
+        .add-sub { background: #1a1a2e; padding: 20px; border-radius: 16px; margin-bottom: 30px; }
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px; }
+        input, select { padding: 14px; border: 2px solid #2a2a4a; border-radius: 10px; background: #0f0f23; color: white; font-size: 1rem; outline: none; transition: border-color 0.3s; }
+        input:focus, select:focus { border-color: #10b981; }
+        input::placeholder { color: #666; }
+        .full-width { grid-column: span 2; }
+        button { padding: 14px; background: linear-gradient(135deg, #10b981, #059669); border: none; border-radius: 10px; color: white; font-weight: 600; cursor: pointer; transition: transform 0.2s; width: 100%; }
+        button:hover { transform: translateY(-2px); }
+        
+        .subs-list { display: flex; flex-direction: column; gap: 12px; }
+        .sub-card { background: #1a1a2e; padding: 20px; border-radius: 14px; display: flex; align-items: center; gap: 15px; border-left: 4px solid #10b981; transition: transform 0.2s; }
+        .sub-card:hover { transform: translateX(5px); }
+        .sub-card.soon { border-left-color: #f59e0b; }
+        .sub-card.overdue { border-left-color: #ef4444; }
+        .sub-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; }
+        .sub-info { flex: 1; }
+        .sub-name { font-weight: 600; font-size: 1.1rem; margin-bottom: 4px; }
+        .sub-price { color: #10b981; font-weight: 600; }
+        .sub-cycle { color: #666; font-size: 0.85rem; }
+        .sub-next { font-size: 0.8rem; color: #888; margin-top: 4px; }
+        .sub-next.soon { color: #f59e0b; }
+        .sub-actions { display: flex; gap: 8px; }
+        .action-btn { width: 38px; height: 38px; border: none; border-radius: 8px; background: #2a2a4a; color: #888; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .action-btn:hover { background: #10b981; color: white; }
+        .action-btn.delete:hover { background: #ef4444; }
+        
+        .empty-state { text-align: center; padding: 60px 20px; color: #666; }
+        .empty-icon { font-size: 4rem; margin-bottom: 20px; opacity: 0.5; }
+        
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab { flex: 1; padding: 12px; background: #1a1a2e; border: none; border-radius: 10px; color: #888; cursor: pointer; transition: all 0.3s; }
+        .tab.active { background: #10b981; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 SubTracker</h1>
+            <p class="tagline">Non perdere mai più un rinnovo.</p>
+        </header>
+
+        <!-- Total Card -->
+        <div class="total-card">
+            <div class="total-label">Spesa mensile</div>
+            <div class="total-amount" id="monthlyTotal">€0.00</div>
+            <div class="total-breakdown">
+                <div class="breakdown-item">
+                    <div class="breakdown-amount" id="yearlyTotal">€0/anno</div>
+                    <div class="breakdown-label">Annuale</div>
+                </div>
+                <div class="breakdown-item">
+                    <div class="breakdown-amount" id="activeCount">0</div>
+                    <div class="breakdown-label">Attivi</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Subscription -->
+        <div class="add-sub">
+            <div class="input-row">
+                <input type="text" id="subName" class="full-width" placeholder="Nome abbonamento (Netflix, Spotify...)">
+                <input type="number" id="subPrice" placeholder="Prezzo (€)" step="0.01">
+                <select id="subCycle">
+                    <option value="monthly">Mensile</option>
+                    <option value="yearly">Annuale</option>
+                    <option value="weekly">Settimanale</option>
+                </select>
+                <input type="text" id="subColor" class="full-width" placeholder="Colore (es. #E50914 per Netflix)" style="display:none;">
+            </div>
+            <button onclick="addSubscription()">Aggiungi Abbonamento</button>
+        </div>
+
+        <!-- Subscriptions List -->
+        <div class="subs-list" id="subsList">
+            <div class="empty-state">
+                <div class="empty-icon">📺</div>
+                <p>Nessun abbonamento ancora.</p>
+                <p style="margin-top: 10px; font-size: 0.9rem;">Aggiungi il tuo primo abbonamento sopra! 👆</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load subscriptions from localStorage
+        let subs = JSON.parse(localStorage.getItem('subtracker_subs') || '[]');
+
+        function saveSubs() {
+            localStorage.setItem('subtracker_subs', JSON.stringify(subs));
+            renderSubs();
+        }
+
+        const colors = {
+            'netflix': '#E50914',
+            'spotify': '#1DB954',
+            'amazon': '#FF9900',
+            'apple': '#555555',
+            'google': '#4285F4',
+            'youtube': '#FF0000',
+            'disney': '#113CCF',
+            'hbo': '#5C4DB1',
+            'default': '#10b981'
+        };
+
+        function getColor(name) {
+            const lowerName = name.toLowerCase();
+            for (let key in colors) {
+                if (lowerName.includes(key)) return colors[key];
+            }
+            return colors.default;
+        }
+
+        function getCycleMultiplier(cycle) {
+            switch(cycle) {
+                case 'yearly': return 1/12;
+                case 'weekly': return 4.33;
+                default: return 1;
+            }
+        }
+
+        function getNextPayment(dateStr, cycle) {
+            const date = new Date(dateStr);
+            const today = new Date();
+            let nextDate = new Date(date);
+            
+            while (nextDate <= today) {
+                if (cycle === 'monthly') nextDate.setMonth(nextDate.getMonth() + 1);
+                else if (cycle === 'yearly') nextDate.setFullYear(nextDate.getFullYear() + 1);
+                else if (cycle === 'weekly') nextDate.setDate(nextDate.getDate() + 7);
+            }
+            
+            return nextDate;
+        }
+
+        function addSubscription() {
+            const name = document.getElementById('subName').value.trim();
+            const price = parseFloat(document.getElementById('subPrice').value);
+            const cycle = document.getElementById('subCycle').value;
+            
+            if (!name || !price) {
+                alert('Compila tutti i campi!');
+                return;
+            }
+
+            subs.push({
+                id: Date.now(),
+                name: name,
+                price: price,
+                cycle: cycle,
+                color: getColor(name),
+                startDate: new Date().toISOString()
+            });
+
+            saveSubs();
+            
+            // Clear inputs
+            document.getElementById('subName').value = '';
+            document.getElementById('subPrice').value = '';
+        }
+
+        function deleteSub(id) {
+            if (confirm('Eliminare questo abbonamento?')) {
+                subs = subs.filter(s => s.id !== id);
+                saveSubs();
+            }
+        }
+
+        function getDaysUntilNext(nextDate) {
+            const today = new Date();
+            const diff = nextDate - today;
+            return Math.ceil(diff / (1000 * 60 * 60 * 24));
+        }
+
+        function renderSubs() {
+            const list = document.getElementById('subsList');
+            const monthlyTotal = document.getElementById('monthlyTotal');
+            const yearlyTotal = document.getElementById('yearlyTotal');
+            const activeCount = document.getElementById('activeCount');
+
+            // Calculate totals
+            let monthly = 0;
+            subs.forEach(s => {
+                monthly += s.price * getCycleMultiplier(s.cycle);
+            });
+
+            monthlyTotal.textContent = `€${monthly.toFixed(2)}`;
+            yearlyTotal.textContent = `€${(monthly * 12).toFixed(0)}/anno`;
+            activeCount.textContent = subs.length;
+
+            if (subs.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📺</div>
+                        <p>Nessun abbonamento ancora.</p>
+                        <p style="margin-top: 10px; font-size: 0.9rem;">Aggiungi il tuo primo abbonamento sopra! 👆</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Sort by next payment date
+            const sortedSubs = subs.map(s => ({
+                ...s,
+                nextDate: getNextPayment(s.startDate, s.cycle)
+            })).sort((a, b) => a.nextDate - b.nextDate);
+
+            list.innerHTML = sortedSubs.map(sub => {
+                const daysUntil = getDaysUntilNext(sub.nextDate);
+                const nextPaymentStr = sub.nextDate.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+                
+                let statusClass = '';
+                let statusText = `Prossimo: ${nextPaymentStr}`;
+                
+                if (daysUntil <= 3) {
+                    statusClass = 'soon';
+                    statusText = `⏰ ${nextPaymentStr} (tra ${daysUntil} giorni)`;
+                }
+
+                return `
+                    <div class="sub-card ${statusClass}">
+                        <div class="sub-icon" style="background: ${sub.color}20; color: ${sub.color};">
+                            ${sub.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div class="sub-info">
+                            <div class="sub-name">${sub.name}</div>
+                            <div class="sub-price">€${sub.price.toFixed(2)}/${sub.cycle === 'monthly' ? 'mese' : sub.cycle === 'yearly' ? 'anno' : 'sett.'}</div>
+                            <div class="sub-next ${statusClass}">${statusText}</div>
+                        </div>
+                        <div class="sub-actions">
+                            <button class="action-btn delete" onclick="deleteSub(${sub.id})" title="Elimina">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Initial render
+        renderSubs();
+    </script>
+</body>
+</html>
